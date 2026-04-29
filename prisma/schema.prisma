@@ -1,0 +1,253 @@
+// Condominios (cada condominio es un tenant del SaaS)
+model Condominio {
+  id              String   @id @default(cuid())
+  nombre          String
+  ruc             String?  @unique
+  direccion       String
+  distrito        String
+  provincia       String
+  departamento    String   @default("Lima")
+  totalUnidades   Int
+  logoUrl         String?
+  activo          Boolean  @default(true)
+  creadoEn        DateTime @default(now())
+  actualizadoEn   DateTime @updatedAt
+
+  usuarios        Usuario[]
+  unidades        Unidad[]
+  votaciones      Votacion[]
+  cuotas          Cuota[]
+  mensajes        Mensaje[]
+  documentos      Documento[]
+}
+
+// Unidades habitacionales (departamentos, casas)
+model Unidad {
+  id              String   @id @default(cuid())
+  condominioId    String
+  numero          String
+  piso            Int?
+  torre           String?
+  metraje         Float?
+  alicuota        Float    // porcentaje de participación
+
+  condominio      Condominio @relation(fields: [condominioId], references: [id])
+  residentes      UsuarioUnidad[]
+  cuotas          CuotaUnidad[]
+}
+
+// Usuarios del sistema
+model Usuario {
+  id              String   @id @default(cuid())
+  condominioId    String
+  nombre          String
+  apellidos       String
+  email           String   @unique
+  telefono        String?
+  dni             String?
+  rol             Rol      @default(RESIDENTE)
+  emailVerificado DateTime?
+  imagen          String?
+  activo          Boolean  @default(true)
+  creadoEn        DateTime @default(now())
+
+  condominio      Condominio @relation(fields: [condominioId], references: [id])
+  unidades        UsuarioUnidad[]
+  votos           Voto[]
+  mensajes        Mensaje[]
+  cuentas         Cuenta[]
+  sesiones        Sesion[]
+}
+
+// Rol de usuario
+enum Rol {
+  SUPER_ADMIN      // dueño del SaaS
+  ADMINISTRADOR    // administrador del condominio
+  JUNTA            // miembro de junta directiva
+  RESIDENTE        // propietario o inquilino
+}
+
+// Tabla pivote usuario-unidad
+model UsuarioUnidad {
+  usuarioId       String
+  unidadId        String
+  tipo            TipoResidente @default(PROPIETARIO)
+  desde           DateTime @default(now())
+
+  usuario         Usuario @relation(fields: [usuarioId], references: [id])
+  unidad          Unidad  @relation(fields: [unidadId], references: [id])
+
+  @@id([usuarioId, unidadId])
+}
+
+enum TipoResidente {
+  PROPIETARIO
+  INQUILINO
+}
+
+// Votaciones de junta
+model Votacion {
+  id              String   @id @default(cuid())
+  condominioId    String
+  titulo          String
+  descripcion     String
+  tipo            TipoVotacion @default(SIMPLE)
+  estado          EstadoVotacion @default(BORRADOR)
+  inicio          DateTime
+  fin             DateTime
+  quorum          Float    @default(50) // porcentaje mínimo para ser válida
+  creadoEn        DateTime @default(now())
+
+  condominio      Condominio @relation(fields: [condominioId], references: [id])
+  opciones        OpcionVotacion[]
+  votos           Voto[]
+}
+
+enum TipoVotacion {
+  SIMPLE           // una opción
+  MULTIPLE         // varias opciones
+  PRESUPUESTO      // aprobación de presupuesto
+}
+
+enum EstadoVotacion {
+  BORRADOR
+  ACTIVA
+  CERRADA
+  ANULADA
+}
+
+model OpcionVotacion {
+  id              String   @id @default(cuid())
+  votacionId      String
+  texto           String
+  orden           Int
+
+  votacion        Votacion @relation(fields: [votacionId], references: [id])
+  votos           Voto[]
+}
+
+model Voto {
+  id              String   @id @default(cuid())
+  votacionId      String
+  usuarioId       String
+  opcionId        String
+  votadoEn        DateTime @default(now())
+
+  votacion        Votacion @relation(fields: [votacionId], references: [id])
+  usuario         Usuario  @relation(fields: [usuarioId], references: [id])
+  opcion          OpcionVotacion @relation(fields: [opcionId], references: [id])
+
+  @@unique([votacionId, usuarioId]) // un voto por usuario por votación
+}
+
+// Cuotas de mantenimiento
+model Cuota {
+  id              String   @id @default(cuid())
+  condominioId    String
+  mes             Int
+  anio            Int
+  montoBase       Float
+  fechaVencimiento DateTime
+  descripcion     String?
+
+  condominio      Condominio @relation(fields: [condominioId], references: [id])
+  pagos           CuotaUnidad[]
+}
+
+model CuotaUnidad {
+  id              String   @id @default(cuid())
+  cuotaId         String
+  unidadId        String
+  monto           Float
+  estado          EstadoPago @default(PENDIENTE)
+  pagadoEn        DateTime?
+  comprobante     String?
+
+  cuota           Cuota  @relation(fields: [cuotaId], references: [id])
+  unidad          Unidad @relation(fields: [unidadId], references: [id])
+}
+
+enum EstadoPago {
+  PENDIENTE
+  PAGADO
+  VENCIDO
+  EXONERADO
+}
+
+// Intercomunicador / mensajería interna
+model Mensaje {
+  id              String   @id @default(cuid())
+  condominioId    String
+  autorId         String
+  tipo            TipoMensaje @default(COMUNICADO)
+  asunto          String
+  contenido       String
+  prioridad       Prioridad @default(NORMAL)
+  leido           Boolean  @default(false)
+  publicadoEn     DateTime @default(now())
+  destinatario    String?  // null = todos
+
+  condominio      Condominio @relation(fields: [condominioId], references: [id])
+  autor           Usuario    @relation(fields: [autorId], references: [id])
+}
+
+enum TipoMensaje {
+  COMUNICADO       // de administración a todos
+  SOLICITUD        // de residente a administración
+  URGENTE          // emergencias
+  AVISO            // avisos generales
+}
+
+enum Prioridad {
+  BAJA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+// Documentos del condominio
+model Documento {
+  id              String   @id @default(cuid())
+  condominioId    String
+  nombre          String
+  tipo            TipoDocumento
+  url             String
+  tamano          Int
+  subidoEn        DateTime @default(now())
+
+  condominio      Condominio @relation(fields: [condominioId], references: [id])
+}
+
+enum TipoDocumento {
+  REGLAMENTO
+  ACTA
+  PRESUPUESTO
+  COMPROBANTE
+  OTRO
+}
+
+// NextAuth — Cuentas OAuth
+model Cuenta {
+  id                String  @id @default(cuid())
+  usuarioId         String
+  tipo              String
+  proveedor         String
+  proveedorCuentaId String
+  refreshToken      String?
+  accessToken       String?
+  expiraEn          Int?
+
+  usuario           Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([proveedor, proveedorCuentaId])
+}
+
+// NextAuth — Sesiones
+model Sesion {
+  id            String   @id @default(cuid())
+  sessionToken  String   @unique
+  usuarioId     String
+  expira        DateTime
+
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}

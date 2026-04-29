@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colors - Surface Hierarchy */
+  --color-surface: #f8f9ff;
+  --color-surface-container-low: #eff4ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-high: #dce9ff;
+  --color-surface-bright: #ffffff;
+  --color-surface-dim: #cbdbf5;
+  
+  /* Colors - Brand & Action */
+  --color-primary: #00377c;
+  --color-primary-container: #0a4da5;
+  --color-secondary: #00668a;
+  --color-secondary-container: #00bdfd;
+  --color-tertiary-fixed: #00d98b; /* Stronger Green */
+  
+  /* Colors - Content & UI */
+  --color-on-surface: #0b1c30;
+  --color-on-surface-variant: #1a2b3c; /* Darker for accessibility */
+  --color-outline-variant: rgba(11, 28, 48, 0.08);
+  
+  /* Typography */
+  --font-headline: "Manrope", sans-serif;
+  --font-body: "Inter", sans-serif;
+  
+  /* Radii - Design Spec */
+  --radius-xl: 1.5rem;
+  --radius-md: 0.75rem;
+
+  /* Custom Backgrounds & Gradients */
+  --background-image-cta-gradient: linear-gradient(135deg, #0a4da5 0%, #00bdfd 100%);
+  --background-image-hero-mesh: radial-gradient(at 0% 0%, rgba(10, 77, 165, 0.05) 0px, transparent 50%), 
+                               radial-gradient(at 100% 0%, rgba(0, 189, 253, 0.05) 0px, transparent 50%);
+}
+
+:root {
+  --background: #f8f9ff;
+  --foreground: #0b1c30;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  @apply antialiased min-h-screen flex flex-col;
+}
+
+/* Base Utility for the No-Line Rule */
+.card-lift {
+  @apply bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-4px_rgba(11,28,48,0.05)] transition-all duration-300;
+}
+
+.card-lift:hover {
+  @apply shadow-[0_12px_40px_-12px_rgba(11,28,48,0.08)] -translate-y-1;
+}
+
+/* Glassmorphism Rule */
+.glass-panel {
+  @apply bg-white/80 backdrop-blur-[20px] border border-white/20;
+}
+
+/* Material Symbols - Assuming implementation via remote font or local static */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
